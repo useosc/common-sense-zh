@@ -1,8 +1,7 @@
-"""Multiple-choice common-sense probe: score options by log-probability.
+"""Multiple-choice common-sense probe: score answer options by log-probability.
 
-A base LM cannot answer open questions, but it can rank answer options. Each
-item is scored as mean token log-prob of the option text; accuracy is reported
-for the common-sense model and the baseline.
+For each item, the prompt (question + "答：") is shared; only the option tokens
+are scored. A base LM cannot answer open questions, but it can rank options.
 
 Usage: python eval/mc_probe.py --ckpt checkpoints/common_100m/best.pt --tag common
 """
@@ -22,18 +21,20 @@ from tokenizers import Tokenizer  # noqa: E402
 
 
 def score_option(model, tok, prompt: str, option: str, device) -> float:
-    text = prompt + option
-    ids = tok.encode(text, add_special_tokens=False).ids
-    if len(ids) < 2:
+    p_ids = tok.encode(prompt, add_special_tokens=False).ids
+    full = tok.encode(prompt + option, add_special_tokens=False).ids
+    if len(full) <= len(p_ids):  # option merged into last prompt token
         return -99.0
-    x = torch.tensor([ids[:-1]], device=device)
-    y = torch.tensor([ids[1:]], device=device)
+    x = torch.tensor([full[:-1]], device=device)
+    y = torch.tensor([full[1:]], device=device)
     with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
         logits, _, _ = model(x)
     logp = torch.log_softmax(logits.float(), dim=-1)
-    tgt = logp.gather(-1, y.unsqueeze(-1)).squeeze(-1)
-    # only score the option's tokens (prompt tokens are shared, but keep it simple)
-    return float(tgt.mean())
+    tgt = logp.gather(-1, y.unsqueeze(-1)).squeeze(-1)  # [1, T-1]
+    opt = tgt[0, len(p_ids) - 1 :]
+    if opt.numel() == 0:
+        return -99.0
+    return float(opt.mean())
 
 
 def main() -> None:
@@ -56,16 +57,19 @@ def main() -> None:
     correct = 0
     rows = []
     for it in items:
-        scores = [score_option(model, tok, it["q"] + " 答：", o, device) for o in it["options"]]
+        prompt = it["q"] + " 答："
+        scores = [score_option(model, tok, prompt, o, device) for o in it["options"]]
         pred = max(range(len(scores)), key=lambda i: scores[i])
         ok = pred == it["answer"]
         correct += ok
-        rows.append({"q": it["q"], "pred": it["options"][pred], "gold": it["options"][it["answer"]], "ok": ok})
+        rows.append({"q": it["q"], "pred": it["options"][pred],
+                     "gold": it["options"][it["answer"]], "ok": bool(ok)})
     acc = correct / len(items)
     print(json.dumps({"tag": args.tag, "items": len(items), "acc": round(acc, 4)}, indent=2))
     os.makedirs("eval/results", exist_ok=True)
     json.dump({"tag": args.tag, "items": len(items), "acc": acc, "rows": rows},
-              open(f"eval/results/mc_{args.tag}.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+              open(f"eval/results/mc_{args.tag}.json", "w", encoding="utf-8"),
+              ensure_ascii=False, indent=1)
 
 
 if __name__ == "__main__":
