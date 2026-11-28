@@ -1,0 +1,16 @@
+data/sources/
+data/processed/
+data/tokenized*/
+checkpoints/
+logs/
+tokenizer/artifacts/
+classifier/*.joblib
+*.bin
+*.pt
+*.onnx
+*.jsonl.gz
+*.jsonl
+__pycache__/
+*.pyc
+.venv/
+node_modules/
