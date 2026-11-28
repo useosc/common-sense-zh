@@ -21,11 +21,7 @@ class TokenDataset:
         y = np.stack([data[i + 1 : i + 1 + self.seq_len] for i in ix])
         x = torch.from_numpy(x.astype(np.int64))
         y = torch.from_numpy(y.astype(np.int64))
-        if device == "cuda":
-            x = x.pin_memory().to(device, non_blocking=True)
-            y = y.pin_memory().to(device, non_blocking=True)
-        else:
-            x, y = x.to(device), y.to(device)
+        x, y = x.to(device), y.to(device)
         return x, y
 
     def val_loss_batches(self, batch_size: int, n_batches: int):

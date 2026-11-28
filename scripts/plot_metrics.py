@@ -1,4 +1,4 @@
-"""Plot training curves for all runs -> docs/assets/loss_curves.png."""
+"""Plot training curves -> docs/assets/loss_curves.png."""
 from __future__ import annotations
 
 import json
@@ -10,9 +10,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 RUNS = {
-    "dense_25m": ("checkpoints/dense_25m/metrics.jsonl", "dense 25.2M"),
-    "moe_4e": ("checkpoints/moe_4e/metrics.jsonl", "MoE 44.1M (top-2)"),
-    "looped_16m": ("checkpoints/looped_16m/metrics.jsonl", "looped 15.7M (2x4)"),
+    "common_100m": ("checkpoints/common_100m/metrics.jsonl", "common-sense 100M"),
+    "base_100m": ("checkpoints/base_100m/metrics.jsonl", "unfiltered web 100M"),
 }
 
 
@@ -32,11 +31,6 @@ def load(path: str):
             val.append((r["step"], r["val_loss"]))
         elif "loss" in r:
             train.append((r["step"], r["loss"]))
-    # drop a 50-step smoke prefix if present (duplicate low steps)
-    seen = set()
-    train = [x for x in train if not (x[0] in seen or seen.add(x[0]))]
-    seen = set()
-    val = [x for x in val if not (x[0] in seen or seen.add(x[0]))]
     return train, val
 
 
@@ -45,19 +39,17 @@ def main() -> None:
     plt.figure(figsize=(7.5, 4.2), dpi=150)
     for name, (path, label) in RUNS.items():
         tr, va = load(path)
-        if not tr and not va:
-            continue
         if tr:
             xs, ys = zip(*tr)
-            plt.plot(xs, ys, lw=1.0, alpha=0.55, label=f"{label} train")
+            plt.plot(xs, ys, lw=1.0, alpha=0.5, label=f"{label} train")
         if va:
             xs, ys = zip(*va)
             plt.plot(xs, ys, "o-", ms=3, lw=1.6, label=f"{label} val")
     plt.xlabel("step")
     plt.ylabel("cross-entropy (nats)")
-    plt.title("tiny-bilingual-lm training curves")
+    plt.title("common-sense vs unfiltered web (100M)")
     plt.grid(alpha=0.25)
-    plt.legend(fontsize=7)
+    plt.legend(fontsize=8)
     plt.tight_layout()
     plt.savefig("docs/assets/loss_curves.png")
     print("saved docs/assets/loss_curves.png")
