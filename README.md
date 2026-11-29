@@ -51,6 +51,32 @@ eval/           BPB 评估 + 85 题多选题探针
 docs/           定义、数据、模型、评测、频率假设、决策日志
 ```
 
+## 怎么看效果
+
+**方式一：本地对比网页（推荐）**
+
+```bash
+pip install flask
+python app.py
+# 打开 http://127.0.0.1:7860 ，左上角切换“常识模型 / 未过滤网页模型”
+```
+
+两边输入同一个开头，直接对比输出；页面会显示 tok/s（本机 GPU 约 50–70 tok/s）。
+
+**方式二：命令行**
+
+```bash
+python eval/chat.py --ckpt checkpoints/common_100m/best.pt          # 交互式
+python eval/chat.py --ckpt checkpoints/common_100m/best.pt --prompts eval/prompts.jsonl --out /tmp/a.txt
+```
+
+**方式三：看已有结果（不用运行模型）**
+
+- `docs/09-hands-on.md`：10 个输入下两个模型的左右对照输出
+- `eval/results/mc_common.json` / `mc_base.json`：85 题探针逐题对错
+- `eval/results/common.json` / `base.json`：验证集 loss/BPB
+- `docs/assets/loss_curves.png`：两条训练曲线
+
 ## 快速开始
 
 ```bash
