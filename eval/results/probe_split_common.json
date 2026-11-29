@@ -1,0 +1,13 @@
+{
+  "tag": "common",
+  "total": 85,
+  "acc_all": 0.4471,
+  "seen_in_facts": {
+    "n": 69,
+    "acc": 0.4493
+  },
+  "unseen": {
+    "n": 16,
+    "acc": 0.4375
+  }
+}
