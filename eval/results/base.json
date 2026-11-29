@@ -1,0 +1,8 @@
+{
+  "tag": "base",
+  "step": 12000,
+  "params": 100682496,
+  "val_loss": 3.6816,
+  "val_ppl": 39.71,
+  "bits_per_byte": 1.1598
+}

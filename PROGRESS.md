@@ -35,3 +35,10 @@
 - ȥ�� DataLoader �� pin_memory �󵥲� 11k tok/s����������� checkpoints��
 - ��Լ 9k tok/s��197M tokens Ԥ�� 6 Сʱ����·������ common �� base��
 
+
+## 2026-11-29 12:45 | P3-P5 | 训练与评测完成
+- common：9,660 步（6h 预算上限）/ 158M tokens，best@9000，val 4.27 / BPB 1.305。
+- base：12,000 步 / 197M tokens，val 3.68 / BPB 1.160（网页验证集）。
+- 探针：common 44.7% vs base 31.8%（+12.9pp）；未见过题目 43.8% vs 31.2%。
+- 交叉 BPB：common 在网页集 1.396；base 在常识集 1.341。
+- 结论：常识过滤有效但通用性下降；见 docs/08-results.md。
